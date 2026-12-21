@@ -53,12 +53,17 @@ public final class KeepAwakeController {
         isEnabled(storedValue: settings.pref(preferenceNamespace, preferenceKey))
     }
 
+    /// Shown against the process in `pmset -g assertions` while the board holds the display
+    /// awake, so it names the app as the user knows it. Named here rather than inlined so a
+    /// rename has one place to change and a test can assert it.
+    nonisolated public static let assertionReason = "Dayview Cam is showing the board"
+
     /// Takes or releases the assertion. Idempotent: calling it repeatedly with the same value
     /// does not stack assertions, which would leak one per call and never be balanced.
     public func apply(enabled: Bool) {
         switch (enabled, token) {
         case (true, nil):
-            token = begin("DayBoard is showing the board")
+            token = begin(Self.assertionReason)
         case (false, let current?):
             end(current)
             token = nil

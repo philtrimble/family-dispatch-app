@@ -8,9 +8,9 @@
 # The reason this script exists rather than "just use Product > Archive":
 # CURRENT_PROJECT_VERSION is a literal "1" in project.yml, so an archive made from the
 # Xcode UI uploads as build 1 every single time, and App Store Connect rejects the second
-# upload for reusing a build number. Passing the commit count on the command line is the
-# same trick package-app.sh uses, and it means the build number is always derivable from
-# the history rather than remembered and bumped by hand.
+# upload for reusing a build number. Passing a UTC timestamp on the command line is the
+# same trick package-app.sh uses, and it means the build number always moves forward
+# without being remembered and bumped by hand.
 #
 # Usage:
 #   ./Tools/archive-app.sh

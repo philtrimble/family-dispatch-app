@@ -238,8 +238,43 @@ Ask the bundle instead:
 codesign -dvv /Applications/DayBoard.app 2>&1 | grep "Signed Time"
 ```
 
-The build number is the commit count at packaging time, which `package-app.sh` prints, so
-the two can be compared directly.
+The build number is a UTC timestamp (`yymmddHHMM`) taken at packaging time, which
+`package-app.sh` prints alongside its decoded date, so the two can be compared directly.
+It used to be the commit count; see *Why a clock and not the commit count* for why that
+was wrong.
+
+### What a remote deploy cannot verify
+
+`./Tools/package-app.sh --deploy` confirms a great deal: the build number on the target
+matches the archive, the signature is valid, both architectures are present, the process is
+running, the window is 1080 x 1920, and nothing crashed. It cannot confirm the one thing a
+wall display is for, which is **what is actually on the screen**.
+
+**Screen capture over SSH is blocked by TCC**, including a plain full-screen `screencapture`:
+
+```
+screencapture: cannot write file to intended destination
+```
+
+That is a privacy protection working correctly, and it should not be worked around. A
+display that is running, correctly sized and signed can still be showing six empty camera
+tiles, and no remote check distinguishes that from a working board.
+
+**So the last step of a deploy is a person looking at the board.** Worth asking for
+explicitly whenever a change touches what gets drawn -- the camera grid especially, since
+HomeKit cannot be exercised by the test suite at all.
+
+`/tmp/dbmem/camcheck.swift` on the kitchen Mac measures per-cell luminance variance in the
+camera band and reports numbers only, so a working grid can be distinguished from a blank
+one without the contents of anyone's house leaving that machine. It needs Screen Recording
+granted to the SSH session to run.
+
+> **A probe that matches on the app's name will quietly stop matching.** `/tmp/dbmem/wins`
+> searches `kCGWindowOwnerName` for `DayBoard` and has found nothing since the rename -- the
+> window owner is now `Dayview Cam`. It reports "no windows matched" rather than failing,
+> which reads exactly like the app not running. `pgrep -x DayBoard` still works, because
+> that matches `PRODUCT_NAME`, which did not change. Match on one or the other deliberately,
+> and know which one a given tool is using.
 
 ### 5.4 Carry the configuration over (optional)
 
