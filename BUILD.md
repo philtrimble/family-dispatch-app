@@ -493,16 +493,35 @@ green badge is no evidence it matches what the kitchen board is running.
 Publishing an update is therefore a deliberate step, not a side effect of committing:
 
 ```sh
+set -e   # without this, a failed step does not stop the ones after it
+
 # from a clean checkout of this repository, on main.
 # -z/--from0 pairs the NUL-delimited list with rsync, so paths with spaces survive.
 git ls-files -z | rsync -a --files-from=- --from0 ./ /path/to/family-dispatch-app/
 cd /path/to/family-dispatch-app
-git add -A
-git -c user.email=philtrimble@users.noreply.github.com commit -m "..."
-git push
+
+before=$(git rev-parse HEAD)
+git add -A                                    # nothing is committed without this
+if git diff --cached --quiet; then
+  echo "nothing staged — already in step"; exit 0
+fi
+git -c user.email=philtrimble@users.noreply.github.com commit -F /path/to/message
+git push origin main
+
+# Confirm it actually landed. Do not take "pushed" for an answer.
+git fetch -q origin
+[ "$(git rev-parse HEAD)" != "$before" ] || { echo "HEAD did not move"; exit 1; }
+[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "push did not land"; exit 1; }
+echo "published $(git rev-parse --short HEAD)"
 ```
 
-Two things that must not be skipped:
+Three things that must not be skipped:
+
+- **Stage, then verify the push moved HEAD.** This was got wrong on the first real run of
+  this procedure. `git add` was omitted, so `git commit` found nothing to commit; without
+  `set -e` the chain continued, and `git push` then reported success while pushing nothing.
+  The sync appeared to work and had not happened. A step that looks like it worked is not a
+  step that worked — compare the SHA before and after, and compare it against `origin/main`.
 
 - **Keep the noreply author.** A real address in a public commit is permanent and scrapeable.
 - **Re-run the data scan before pushing**, with a control pattern that *should* match so a
