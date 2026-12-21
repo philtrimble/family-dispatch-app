@@ -42,14 +42,14 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Toggle("Open Family Dispatch when this Mac starts up", isOn: Binding(
+                    Toggle("Open Dayview Cam when this Mac starts up", isOn: Binding(
                         get: { startup.availability == .enabled },
                         set: { startupProblem = startup.setEnabled($0) }
                     ))
                     .disabled(isStartupUnsupported)
 
                     if startup.availability == .awaitingApproval {
-                        Label("Approve Family Dispatch under System Settings > General > Login Items & Extensions.",
+                        Label("Approve Dayview Cam under System Settings > General > Login Items & Extensions.",
                               systemImage: "exclamationmark.triangle.fill")
                             .font(.system(size: 12))
                             .foregroundStyle(.orange)
@@ -69,7 +69,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("""
                          After a power cut the board comes back on its own. The registration \
-                         is tied to where the app lives, so moving Family Dispatch out of its folder \
+                         is tied to where the app lives, so moving Dayview Cam out of its folder \
                          will quietly undo this.
                          """)
                 }
@@ -91,7 +91,7 @@ struct SettingsView: View {
                          the board is gone until someone touches the Mac. Filling the screen \
                          keeps the board on the desktop you are looking at instead of taking \
                          a space of its own, so it survives a restart; it takes effect the \
-                         next time Family Dispatch opens.
+                         next time Dayview Cam opens.
                          """)
                 }
 
@@ -143,7 +143,7 @@ struct AboutSection: View {
             Text("About")
         } footer: {
             Text("""
-                 Family Dispatch sends nothing to its developer. Weather comes from Apple; \
+                 Dayview Cam sends nothing to its developer. Weather comes from Apple; \
                  everything else stays on this Mac or goes only to the devices you configure.
                  """)
         }

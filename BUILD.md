@@ -1,4 +1,4 @@
-# Building & Running Family Dispatch
+# Building & Running Dayview Cam
 
 A native **Mac Catalyst** app (SwiftUI) that replaces a DAKboard browser setup with
 first-party Apple frameworks: HomeKit cameras, EventKit calendars, WeatherKit, PhotoKit
@@ -372,7 +372,9 @@ Primary Language, Bundle ID, SKU ▸ Create. Three things to know before trying:
 - **Searching the App Store is not a check.** A name reserved by a record with no published
   build does not appear in search, so a clean search proves nothing. The checks above found
   *published* apps, which is why they are conclusive in the negative but would not have been
-  conclusive the other way.
+  conclusive the other way. **This is no longer hypothetical** — on 2026-12-21 App Store
+  Connect rejected two names the sweep had cleared. See "The name sweep was worthless, and
+  here is the proof" in section 10 before trusting any search result.
 - **Do not create throwaway records to probe names.** Per Apple Support (relayed on the
   developer forums, not documented), a name is held as soon as a record exists and stays held
   while the app is in development; deleting the record does not promptly release it, with
@@ -566,10 +568,10 @@ documentation examples on a different subnet from the real one, and also stay.
 Camera credentials were never committed — the history was checked and tests use
 `camera.invalid` placeholders with the real URL taken from `DAYBOARD_TEST_RTSP_URL`.
 
-> **Resolved 20 December 2026:** both pages are live and carry a working contact route (an
-> issue link). The placeholders are gone. What remains before submitting is the App Store
-> Connect record itself — creating it is what validates the name "Family Dispatch", and the
-> name is held as soon as the record exists.
+> **Resolved 21 December 2026:** both pages are live with a working contact route (an issue
+> link), and the App Store Connect record exists — `Dayview Cam`, Apple ID `6850312698`. It
+> took three attempts; see "The name sweep was worthless" below for why, and for what the
+> first two rejections cost.
 
 ## Tiles
 
@@ -652,7 +654,7 @@ The app already:
   never sleeps,
 - hides the Catalyst title bar and toolbar for a chrome-free board.
 
-- offers **Settings › Startup › "Open Family Dispatch when this Mac starts up"**, so the board
+- offers **Settings › Startup › "Open Dayview Cam when this Mac starts up"**, so the board
   comes back by itself after a power cut.
 
 **That last point corrects an earlier assumption in this file.** Auto-launch was recorded as
@@ -720,12 +722,12 @@ will overwrite your changes.
 
 ### Three names, three reasons
 
-The app is **Family Dispatch**. Almost nothing else is, and that is deliberate — each
+The app is **Dayview Cam**. Almost nothing else is, and that is deliberate — each
 identifier below stays put because moving it costs something concrete.
 
 | What | Value | Why it does not follow the app name |
 |---|---|---|
-| App name | `Family Dispatch` | `CFBundleDisplayName` / `CFBundleName` in `project.yml`. The only name a user sees. |
+| App name | `Dayview Cam` | `CFBundleDisplayName` / `CFBundleName` in `project.yml`. The only name a user sees. |
 | Bundle identifier | `com.trimble.kitchenboard` | The App ID registered in the portal with HomeKit and WeatherKit; also fixes the sandbox container path and the Keychain scope. |
 | Xcode project, scheme, target, built app | `DayBoard`, `DayBoard.app` | Renaming breaks `Tools/*.sh`, the CI workflow, `@testable import DayBoard`, and the kitchen deploy, which installs over `~/Applications/DayBoard.app`. |
 | Application Support folder | `DayBoard` | `AppDirectories.folderName`. Renaming orphans `settings.json` on every installed board. |
@@ -749,9 +751,58 @@ or an `.app` filename is correct and must stay. Only prose about the product cha
 See "\"DayBoard\" is an active brand in this exact category" in section 6. Short version:
 Jack Richmond ships DayBoard TV and DayBoard Companion — a wall-mounted, portrait-capable,
 always-on photo/calendar/weather dashboard, which is this app on other hardware — and
-E-Blend GmbH ships Dayboard. `Family Dispatch` was checked against the store index on
-2026-12-19 with no exact or containing match on iOS or macOS, and no USPTO mark of that name
-surfaced. Neither check is legal clearance.
+E-Blend GmbH ships Dayboard.
+
+`Dayview Cam` was **not** reached by any sweep. It was arrived at by trying names in App
+Store Connect until one was accepted, which is the only check that has ever meant anything
+here — see below.
+
+### The name sweep was worthless, and here is the proof
+
+A 54-candidate sweep of the iTunes Search API on 2026-12-19 cleared both `Family Dispatch`
+and `Dispatch Board`: no exact, prefix or containing match on iOS or macOS. On 2026-12-21
+**App Store Connect rejected both**, with:
+
+> The app name you entered is already being used. If you have trademark rights to this name
+> and would like it released for your use, submit a claim.
+
+Two for two. The sweep's caveat — "conclusive only in the negative, because it finds only
+*published* apps" — was stated at the time and was correct, but it was still allowed to
+drive a rename across the codebase, both repositories and the live pages. A name held by an
+unpublished or abandoned record is invisible to every public search, and that space is
+evidently dense: plain two-word English phrases in this category should be assumed taken.
+
+**Do not re-run that sweep and trust it.** Its clean result carries almost no information.
+The only check is creating the record, and the rules around that are unchanged:
+
+- A failed `Create` reserves nothing. Both rejections left the account empty, which was
+  confirmed by reopening the dialog and seeing `com.trimble.kitchenboard` still offered in
+  the Bundle ID list — a created record consumes its bundle ID and removes it from that list.
+  That is the reliable way to tell a silent failure from a success.
+- A *successful* `Create` holds the name immediately, so never attempt a name that is not
+  wanted. There is no way to probe without committing.
+- Read the dialog before navigating away. The first rejection was invisible because the page
+  was reloaded first, which looked exactly like a silent failure and cost a diagnostic round.
+
+### The App Store record
+
+| | |
+|---|---|
+| Name | `Dayview Cam` |
+| Apple ID | `6850312698` |
+| Bundle ID | `com.trimble.kitchenboard` |
+| SKU | `com.trimble.kitchenboard` |
+| Created | 21 December 2026, macOS, English (U.S.), Full Access |
+
+The store name deliberately does **not** match the repositories (`family-dispatch-app`,
+`family-dispatch`) or the published page URLs, which still read `family-dispatch`. Those are
+not user-visible, the privacy-policy URL only has to resolve, and renaming them would break
+`testPrivacyPolicyLinkPointsAtThePublishedPage` and the live links already given to App
+Review for nothing. Only the prose on those pages was updated to say `Dayview Cam`.
+
+Also note, for whenever submission happens: the Apps page carries a standing notice that
+**trader status must be provided** or apps are removed from the EU App Store, and it needs
+an Admin or Account Holder. It does not block creating a record; it will block submission.
 
 ## App icon
 

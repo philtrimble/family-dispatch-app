@@ -1,4 +1,4 @@
-# Family Dispatch
+# Dayview Cam
 
 A native **Mac Catalyst** (SwiftUI) status board for a wall-mounted kitchen display —
 built to replace a DAKboard-in-a-browser setup with first-party Apple frameworks and to

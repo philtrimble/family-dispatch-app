@@ -37,9 +37,14 @@ targets:
         #     DayBoard.app and breaks Tools/*.sh, the CI workflow and the kitchen deploy.
         #   - AppDirectories.folderName: changing it orphans the live settings.json on
         #     every installed board.
-        # CFBundleName is set to the same value and fits the 15-character guidance exactly.
-        CFBundleDisplayName: Family Dispatch
-        CFBundleName: Family Dispatch
+        # CFBundleName is set to the same value; at 11 characters it is inside the 15-character
+        # guidance, so macOS will not abbreviate it in the menu bar.
+        #
+        # This is the App Store name, registered as Apple ID 6850312698. It deliberately does
+        # NOT match the repositories or the published page URLs, which still read
+        # "family-dispatch" -- those are not user-visible and renaming them buys nothing.
+        CFBundleDisplayName: Dayview Cam
+        CFBundleName: Dayview Cam
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.lifestyle
