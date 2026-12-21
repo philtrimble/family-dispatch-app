@@ -478,6 +478,72 @@ reliably remove it. Assume the hosting provider has kept a copy reachable by som
 are not looking at. The only dependable remedy is a new repository whose history never
 contained it — plus rotating anything that was a credential.
 
+#### Keeping the public repository in step
+
+The split has a cost, and it is the obvious one: **nothing links the two repositories.** No
+shared remote, no mirror, no automation. The private repository is where work happens; the
+public one is where it is published. They were byte-identical across all 112 tracked files
+when the public one was created, and the next commit here makes them diverge with no warning
+anywhere.
+
+Nothing breaks when they drift — which is exactly the problem. The public repository simply
+goes on describing an older app, and its CI goes on passing against that older tree, so a
+green badge is no evidence it matches what the kitchen board is running.
+
+Publishing an update is therefore a deliberate step, not a side effect of committing:
+
+```sh
+# from a clean checkout of this repository, on main.
+# -z/--from0 pairs the NUL-delimited list with rsync, so paths with spaces survive.
+git ls-files -z | rsync -a --files-from=- --from0 ./ /path/to/family-dispatch-app/
+cd /path/to/family-dispatch-app
+git add -A
+git -c user.email=philtrimble@users.noreply.github.com commit -m "..."
+git push
+```
+
+Two things that must not be skipped:
+
+- **Keep the noreply author.** A real address in a public commit is permanent and scrapeable.
+- **Re-run the data scan before pushing**, with a control pattern that *should* match so a
+  silent regex failure cannot read as a clean result. A scan that finds nothing and a scan
+  that is broken look identical otherwise:
+
+  ```sh
+  grep -rl "Sam & Alex Shared" .          # control: MUST match, or the scan is broken
+  grep -rlnif "$PATTERNS" .               # the real check: MUST find nothing
+  ```
+
+  `$PATTERNS` is a file of the actual removed values — the two addresses, the names, the
+  health detail, the city, the county and the coordinates — one per line.
+
+  **Keep that file outside both repositories**, for example in `~/.config/`, and never commit
+  it. This was nearly got wrong the first time: an earlier draft of this very section spelled
+  the patterns out inline as a worked example, which would have published the exact values
+  the scrub exists to remove, in the file that documents the scrub. A scan pattern for
+  personal data *is* the personal data. The control pattern is safe to inline because it
+  matches an invented fixture.
+
+Copying the whole tree rather than cherry-picking is deliberate: it makes the public
+repository a function of this one's `main`, so drift can only come from forgetting to copy,
+never from copying the wrong subset.
+
+> If this ever becomes routine enough to automate, push from CI here rather than adding a
+> second remote. A remote invites someone to `git push public main` and carry this
+> repository's refs — including `refs/pull/1/head` — somewhere public.
+
+#### What is deliberately left in the public tree
+
+`kitchen@macmini.local` and `kitchen@macmini.localdomain` appear in `Tools/*.sh` and the
+deploy instructions above. **Decided 21 December 2026: they stay.** They are a username and
+an mDNS hostname on a home LAN, not routable from the internet and not a credential, and
+genericising them would make the deploy documentation worse at the thing it exists for. This
+note is here so the next pass over these files does not "helpfully" scrub them and call it a
+security fix.
+
+The private IP literals in the RTSP tests and docs (`192.168.1.50`, `192.168.1.64`) are
+documentation examples on a different subnet from the real one, and also stay.
+
 Camera credentials were never committed — the history was checked and tests use
 `camera.invalid` placeholders with the real URL taken from `DAYBOARD_TEST_RTSP_URL`.
 
