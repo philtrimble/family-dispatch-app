@@ -13,7 +13,14 @@ public final class AppComposition: ObservableObject {
     public let keepAwake = KeepAwakeController()
 
     private init() {
-        let settings = SettingsStore()
+        // Screenshot mode reads its own settings file and starts from the demo layout, so
+        // a demo launch can neither show nor overwrite a real board. See `DemoMode`.
+        let settings = DemoMode.isActive
+            ? SettingsStore(fileURL: DemoMode.settingsFileURL)
+            : SettingsStore()
+        if DemoMode.isActive {
+            settings.layout = DemoFixtures.layout
+        }
         let registry = WidgetRegistry()
         self.settings = settings
         self.registry = registry

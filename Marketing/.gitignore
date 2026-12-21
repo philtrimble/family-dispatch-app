@@ -1,0 +1,4 @@
+# The rendered screenshots are build output: reproducible from demo mode in minutes, and
+# several megabytes each. The provenance record beside this file is NOT ignored -- it is
+# the licensing record for images published on a store listing, and it must outlive them.
+screenshots/

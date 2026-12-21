@@ -11,6 +11,9 @@ import Foundation
 public struct KioskGlueProxy {
     private static let enterSelector = Selector(("enterKioskFullScreen"))
     private static let exitSelector = Selector(("exitKioskFullScreen"))
+    /// Not required by `init?`: a bundle built before this existed must still load and give
+    /// a working board, so this one is checked at the call site instead.
+    private static let hideButtonsSelector = Selector(("hideWindowButtons"))
 
     private let object: NSObject
 
@@ -22,6 +25,12 @@ public struct KioskGlueProxy {
 
     public func enterKioskFullScreen() { _ = object.perform(Self.enterSelector) }
     public func exitKioskFullScreen() { _ = object.perform(Self.exitSelector) }
+
+    /// No-op if the loaded bundle predates this method.
+    public func hideWindowButtons() {
+        guard object.responds(to: Self.hideButtonsSelector) else { return }
+        _ = object.perform(Self.hideButtonsSelector)
+    }
 }
 
 /// Loads the AppKit bundle from `Contents/PlugIns` and hands back a proxy to its principal

@@ -134,6 +134,13 @@ final class AppleCalendarIntegration: ObservableObject, Integration {
     }
 
     func start() {
+        // Returns before EventKit: no store observer, no authorization request, no read of
+        // anyone's calendars. The month grid renders from `days` either way, so it is the
+        // real widget drawing invented events.
+        if DemoMode.isActive {
+            days = DemoFixtures.calendarDays()
+            return
+        }
         observeStoreChanges()
         refreshAuthorization()
         startRefreshTimer()

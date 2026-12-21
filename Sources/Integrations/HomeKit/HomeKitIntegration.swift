@@ -40,6 +40,9 @@ final class HomeKitIntegration: NSObject, ObservableObject, Integration {
 
     /// All cameras discovered across every home (unfiltered by selection).
     @Published private(set) var cameras: [CameraModel] = []
+    /// Stock stills for screenshot mode, paired with `DemoFixtures.cameraNames` by
+    /// position. Empty in every normal launch.
+    @Published private(set) var demoFrames: [UIImage] = []
     /// Latest snapshot *source* per camera id. HomeKit does not vend raw image bytes
     /// publicly (see note on `cameraSnapshotControl(_:didTake:error:)`), so we keep the
     /// `HMCameraSnapshot` — an `HMCameraSource` — and render it through `HMCameraView`.
@@ -113,6 +116,16 @@ final class HomeKitIntegration: NSObject, ObservableObject, Integration {
     func start() {
         guard !started else { return }
         started = true
+        // Returns before `HMHomeManager` is created, which is what triggers the HomeKit
+        // authorization prompt and reads someone's home. The grid draws from `cameraTiles`,
+        // so in demo mode it draws stock stills under invented camera names.
+        if DemoMode.isActive {
+            demoFrames = DemoMode.images(in: "cameras")
+            status = demoFrames.isEmpty
+                ? .error("No demo camera stills in \(DemoMode.assetsDirectory.path)")
+                : .connected
+            return
+        }
         status = .connecting
         // Creating the manager triggers the authorization prompt (first launch) and,
         // once ready, `homeManagerDidUpdateHomes(_:)` / `homeManager(_:didUpdate:)`.
@@ -120,6 +133,28 @@ final class HomeKitIntegration: NSObject, ObservableObject, Integration {
         manager.delegate = self
         homeManager = manager
         evaluateStatus()
+    }
+
+    /// The cameras as the grid draws them, independent of where the picture comes from.
+    ///
+    /// One list for both modes so the grid has a single data path: in a normal launch this
+    /// is the enabled HomeKit cameras with their latest snapshot, and in screenshot mode it
+    /// is invented names paired with stock stills. Nothing downstream knows the difference,
+    /// which is what makes the demo board a picture of the real widget.
+    var cameraTiles: [CameraTile] {
+        if DemoMode.isActive {
+            return zip(DemoFixtures.cameraNames, demoFrames).map { name, image in
+                CameraTile(id: "demo.\(name)", name: name, frame: .still(image))
+            }
+        }
+        return enabledCameras.map { camera in
+            CameraTile(id: camera.id,
+                       name: camera.name,
+                       frame: snapshots[camera.id].map(CameraFrame.homeKit),
+                       failure: snapshotFailures[camera.id],
+                       awaitingControl: camerasAwaitingControl.contains(camera.id),
+                       profile: camera.profile)
+        }
     }
 
     /// Stop the snapshot timer because the app has left the screen entirely. Cameras and

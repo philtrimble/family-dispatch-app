@@ -67,6 +67,15 @@ public final class KioskGlueImpl: NSObject, KioskGlue {
         }
     }
 
+    @objc public func hideWindowButtons() {
+        guard let window = Self.boardWindow() else { return }
+        for button in [NSWindow.ButtonType.closeButton,
+                       .miniaturizeButton,
+                       .zoomButton] {
+            window.standardWindowButton(button)?.isHidden = true
+        }
+    }
+
     @objc public func exitKioskFullScreen() {
         guard let window = Self.boardWindow() else { return }
         do {

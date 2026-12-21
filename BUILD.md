@@ -851,6 +851,118 @@ The PNGs in the asset catalog are outputs; edit the script, not them.
 xcodebuild test -scheme DayBoard -destination 'platform=macOS,variant=Mac Catalyst'
 ```
 
+## Screenshot mode
+
+The App Store listing needs pictures of the board. The only board that existed was a real
+family's -- their photographs, their calendar, their cameras, and their town implied by the
+weather. Blurring that would have produced a worse picture of a worse board, so the app can
+render the same layout at the same size with data that is nobody's.
+
+```sh
+# Stock imagery lives inside the app's own container (it is sandboxed; an arbitrary path
+# would be refused, and bundling it would ship stock photographs to every user).
+C="$HOME/Library/Containers/com.trimble.kitchenboard/Data/Library/Application Support/DayBoard"
+mkdir -p "$C/DemoAssets"
+cp -R photos cameras "$C/DemoAssets/"
+
+DayBoard.app/Contents/MacOS/DayBoard -DayBoardDemo    # or DAYBOARD_DEMO=1
+```
+
+### The guarantee
+
+It is structural, not careful. In demo mode every integration returns from `start()` before
+it reaches its framework: no EventKit, no PhotoKit, no `HMHomeManager`, no Home Assistant
+socket, no Keychain read. There is no code path from demo mode to a personal account, so
+there is nothing to remember not to do. Settings come from `demo-settings.json`, never
+`settings.json` -- the screenshots are taken on a machine where that file is a working board
+too, and a demo launch must neither show it nor overwrite it.
+
+**Weather is the deliberate exception.** It runs for real against WeatherKit, pinned to a
+city centre, because WeatherKit authenticates as the *app* rather than as a person: real
+weather for a public coordinate reveals nothing, and a frozen temperature in a screenshot
+eventually reads as a dead board.
+
+After a session, confirm what was not touched:
+
+```sh
+stat -f "%Sm %z" "$C/settings.json"      # must be unchanged
+grep -icE "EKEvent|PHPhotoLibrary|HMHomeManager" demo-run.log   # must be 0
+```
+
+### Why the window is 1402 x 2494
+
+Because that produces a **1080 x 1920 AppKit window**, and the wall panel is 1080 x 1920.
+
+Mac Catalyst draws iPad-idiom interfaces at 77%, so the size handed to
+`requestGeometryUpdate` is not the size AppKit uses. The factor had to be measured rather
+than reasoned about: asking for 1080 x 1920 produced an 832 x 1478 window -- the right
+shape at the wrong size. That distinction matters because **widget type is set in absolute
+point sizes**, scaled only by `font_scale`, and does not grow with the window. A half-size
+window is not this board shrunk; it is this board with every label twice as large relative
+to its tiles. Only the exact size reproduces what the wall shows.
+
+`DAYBOARD_DEMO_SIZE=WxH` overrides it, which is how the value was found.
+
+The capture comes back at 2160 x 3840 because the display is 2x, and `screencapture`
+includes the part of the window hanging off the bottom of the screen. Downscaling 2:1 gives
+a true 1080 x 1920.
+
+### The store will not take a portrait screenshot
+
+Mac screenshots must be **1280x800, 1440x900, 2560x1600 or 2880x1800 -- all 16:10
+landscape**, with no alpha channel. A 9:16 board cannot be one of those, so it is composited
+onto a canvas, centred and never cropped or stretched. `Marketing/` holds both the native
+1080 x 1920 images and the 2880 x 1800 store versions, single and two-up.
+
+### Two silent failures worth knowing
+
+Both produced a screenshot that looked finished and was wrong, which is the worst failure
+mode for something meant to be published. `Tests/DemoModeTests.swift` covers both.
+
+- **The day counter read "0 DAYS".** It parses `since` strictly as `yyyy-MM-dd` and renders
+  0 for anything else -- an ISO-8601 timestamp included. No error, no log. The file's own
+  comment warns about this.
+- **The calendar was two-thirds empty.** Fixtures were keyed to day-of-month while the grid
+  shows seven weeks spanning two months, so a screenshot taken on the 21st showed a calendar
+  that looked unused. They are now anchored to today.
+
+### The lifestyle shot
+
+`Marketing/kitchen-scene.swift` composites a board screenshot, in a wood frame, onto the
+wall of a licensed kitchen photograph.
+
+```sh
+swiftc -O Marketing/kitchen-scene.swift -o /tmp/kitchen-scene
+/tmp/kitchen-scene board.png kitchen.jpg wood.jpg out.png \
+    5983 1876 540 928    `# board: x y w h, measured DOWN from the top` \
+    4933 1600 2400 1500  `# crop: x y w h, same convention`
+```
+
+Everything in the result is photographic. Nothing is painted to resemble something it is
+not, and the board is a real screenshot rather than a drawing of one.
+
+Two things are worth keeping in mind if the backdrop is ever changed:
+
+- **The board is placed as a plain rectangle, because that wall is fronto-parallel.** The
+  picture frame already hanging there has left and right edges of equal height, which is how
+  that was established. A wall at an angle needs a real perspective transform, and inventing
+  a keystone for a flat wall is a distortion, not realism.
+- **`CGImage.cropping(to:)` measures from the top-left; a `CGContext` measures from the
+  bottom.** Mixing them slides the crop down the wall and silently cuts the board off.
+
+Output is 2880 x 1800 with **no alpha channel**, which the store requires; the drawing
+context is explicitly opaque to guarantee it.
+
+### Stock imagery
+
+`Marketing/stock-image-provenance.tsv` records every image, its Pexels page and what it
+shows. Keep it: it is the licensing record for pictures published on a store listing, and it
+must outlive the rendered files, which are build output and gitignored.
+
+The Pexels licence allows commercial use without attribution but grants **no rights to
+identifiable people or property**. Every chosen photograph therefore avoids identifiable
+faces -- silhouettes, back views, pets, empty exteriors. Replacements should hold that line.
+
 ## Memory
 
 `Diagnostics/memory/` holds a 50-hour footprint trace of the board running unattended, the

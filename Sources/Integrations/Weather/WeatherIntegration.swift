@@ -99,6 +99,15 @@ final class WeatherIntegration: ObservableObject, Integration {
     // MARK: Lifecycle
 
     func start() {
+        // Deliberately NOT stubbed. WeatherKit authenticates as the app, not as a person,
+        // so a public city centre reveals nothing -- and real weather keeps a screenshot
+        // from showing a temperature that is obviously frozen. Pinned to manual so
+        // CoreLocation is never asked where this Mac is.
+        if DemoMode.isActive {
+            locationMode = .manual
+            manualLatitude = DemoFixtures.weatherLatitude
+            manualLongitude = DemoFixtures.weatherLongitude
+        }
         refresh() // refetch on start
         // 30-minute periodic refresh. WeatherKit data updates infrequently, so this is plenty.
         timer = Timer.publish(every: 1800, on: .main, in: .common)

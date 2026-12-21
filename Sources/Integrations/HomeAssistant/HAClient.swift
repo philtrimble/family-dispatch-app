@@ -15,6 +15,22 @@ import Combine
 public final class HAClient: ObservableObject {
     /// Latest known state for every entity, keyed by `entity_id`.
     @Published public private(set) var states: [String: HAState] = [:]
+
+    /// Load fixture states for screenshot mode without connecting to anything.
+    ///
+    /// Decodes the same shape the live socket delivers rather than building `HAState`
+    /// values directly, so the demo exercises the real decoding path: if that decoding
+    /// breaks, the demo board breaks too instead of quietly diverging from the real one.
+    public func loadDemoStates(json: String) {
+        guard let data = json.data(using: .utf8),
+              let decoded = try? JSONDecoder().decode([HAState].self, from: data)
+        else {
+            connection = .failed("Demo states could not be decoded")
+            return
+        }
+        states = Dictionary(uniqueKeysWithValues: decoded.map { ($0.entityId, $0) })
+        connection = .authenticated
+    }
     /// Current websocket connection/auth state.
     @Published public private(set) var connection: HAConnectionState = .idle
 

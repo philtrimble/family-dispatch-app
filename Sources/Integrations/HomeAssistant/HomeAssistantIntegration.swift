@@ -79,6 +79,13 @@ final class HomeAssistantIntegration: ObservableObject, Integration {
     }
 
     func start() {
+        // Returns before the socket: no base URL read, no token read from the Keychain,
+        // nothing sent to anyone's Home Assistant. The fixtures go through the same
+        // decoder the live socket feeds, so the tiles render from decoded state.
+        if DemoMode.isActive {
+            client.loadDemoStates(json: DemoFixtures.homeAssistantStatesJSON)
+            return
+        }
         client.configure(baseURL: baseURL, token: token)
         client.start()
     }

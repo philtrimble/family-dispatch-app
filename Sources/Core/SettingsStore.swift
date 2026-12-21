@@ -11,10 +11,16 @@ public final class SettingsStore: ObservableObject {
 
     private let fileURL: URL
 
-    public init() {
-        self.fileURL = AppDirectories.support.appendingPathComponent("settings.json")
+    /// `fileURL` exists for screenshot mode, which must not read or write the real board's
+    /// settings: the store pictures are taken on a machine where that file is a working
+    /// board too, and a demo launch that loaded it would show someone's real layout and a
+    /// demo launch that saved it would overwrite it.
+    public init(fileURL: URL? = nil) {
+        self.fileURL = fileURL
+            ?? AppDirectories.support.appendingPathComponent("settings.json")
 
-        if let data = try? Data(contentsOf: fileURL),
+        // `self.fileURL`, not the parameter, which is optional and shadows it here.
+        if let data = try? Data(contentsOf: self.fileURL),
            let decoded = try? JSONDecoder().decode(Persisted.self, from: data) {
             self.layout = decoded.layout
             self.integrationPrefs = decoded.integrationPrefs

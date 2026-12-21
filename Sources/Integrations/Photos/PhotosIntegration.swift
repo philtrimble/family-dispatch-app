@@ -50,7 +50,24 @@ final class PhotosIntegration: ObservableObject, Integration {
 
     // MARK: Lifecycle
 
+    /// Stock stills for screenshot mode, read from the app's own container.
+    ///
+    /// Held separately from `assets` because a `PHAsset` cannot be constructed -- there is
+    /// no initializer -- so a demo photograph cannot be made to look like a library one.
+    /// The slideshow checks this first and leaves the PhotoKit path untouched.
+    @Published private(set) var demoImages: [UIImage] = []
+
     func start() {
+        // Returns before PhotoKit: no authorization request and no read of anyone's
+        // library. Status is reported as connected so the slideshow draws the stills
+        // instead of the "no access" placeholder.
+        if DemoMode.isActive {
+            demoImages = DemoMode.images(in: "photos")
+            status = demoImages.isEmpty
+                ? .error("No demo photos in \(DemoMode.assetsDirectory.path)")
+                : .connected
+            return
+        }
         // If access was granted in a previous launch, load immediately; otherwise the
         // status reflects `.notDetermined` and the user grants access from Settings.
         loadAssets()
@@ -317,7 +334,11 @@ private struct PhotoSlideshowView: View {
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
             .task(id: taskKey) {
-                await runSlideshow(targetSize: geo.size)
+                if DemoMode.isActive {
+                    await runDemoSlideshow(targetSize: geo.size)
+                } else {
+                    await runSlideshow(targetSize: geo.size)
+                }
             }
         }
         .ignoresSafeArea()
@@ -343,6 +364,38 @@ private struct PhotoSlideshowView: View {
     /// Restarts the slideshow when the library reloads or the media filter changes, so a
     /// tile switched to photos-only stops mid-clip instead of finishing it.
     private var taskKey: String { "\(integration.revision)-\(playsVideos)" }
+
+    /// The same advance-and-crossfade cycle over stock stills, for screenshot mode.
+    ///
+    /// A separate loop rather than a branch inside `runSlideshow`: that one is built around
+    /// `PHAsset` at every step -- ordering, preloading, and a hold that depends on whether
+    /// the asset is a clip -- and threading a second source through it would put demo
+    /// branches in the path the real board runs on every slide, for no gain. This shares
+    /// `show(_:at:)`, so the crossfade on screen is the real one.
+    private func runDemoSlideshow(targetSize: CGSize) async {
+        let images = integration.demoImages
+        guard !images.isEmpty, targetSize.width > 0, targetSize.height > 0 else {
+            slide = nil
+            return
+        }
+
+        index = 0
+        outgoing = nil
+        incoming = 1
+        slide = .still(images[0],
+                       focus: await ImageFocus.focalPoint(for: images[0], mode: focusMode))
+        guard images.count > 1 else { return }
+
+        var position = 0
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+            if Task.isCancelled { break }
+            position = (position + 1) % images.count
+            let image = images[position]
+            let point = await ImageFocus.focalPoint(for: image, mode: focusMode)
+            show(.still(image, focus: point), at: position)
+        }
+    }
 
     /// Loads the first slide, then advances, pre-loading each next slide before swapping so
     /// the cross-fade never shows a blank.

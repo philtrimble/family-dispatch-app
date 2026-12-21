@@ -51,7 +51,7 @@ struct CameraGridView: View {
     let config: WidgetConfig
 
     /// Camera the user tapped to view live (opt-in; snapshots are the default).
-    @State private var liveCamera: CameraModel?
+    @State private var liveCamera: CameraTile?
 
     private var refreshSeconds: Double { config.double("refresh_seconds") ?? CameraGridDefault.refreshSeconds }
 
@@ -102,7 +102,7 @@ struct CameraGridView: View {
     private var pins: [CameraPin] { CameraSelection.parse(config.string("cameras")) }
 
     private var availableRefs: [CameraRef] {
-        integration.enabledCameras.map { CameraRef(id: $0.id, name: $0.name) }
+        integration.cameraTiles.map { CameraRef(id: $0.id, name: $0.name) }
     }
 
     /// Resolved by id, falling back to name.
@@ -111,11 +111,11 @@ struct CameraGridView: View {
     /// value and has nowhere to persist one. Re-matching on each read costs nothing at
     /// this size and is idempotent; the stored list is rewritten when the tile is next
     /// edited.
-    private var orderedCameras: [CameraModel] {
-        let available = integration.enabledCameras
+    private var orderedTiles: [CameraTile] {
+        let available = integration.cameraTiles
         guard !pins.isEmpty else { return available }
         let ids = CameraSelection.resolve(pins: pins, available: availableRefs).ids
-        var byID: [String: CameraModel] = [:]
+        var byID: [String: CameraTile] = [:]
         for camera in available where byID[camera.id] == nil { byID[camera.id] = camera }
         return ids.compactMap { byID[$0] }
     }
@@ -134,7 +134,7 @@ struct CameraGridView: View {
 
     private var staleSelectionMessage: String {
         let chosen = pins.count
-        let found = integration.enabledCameras.count
+        let found = integration.cameraTiles.count
         // Matching by name has already been tried and failed, so an identifier change is
         // no longer a sufficient explanation — these cameras were renamed or unpaired.
         return """
@@ -199,17 +199,16 @@ struct CameraGridView: View {
         // Resolved once rather than per cell: `orderedCameras` filters the selection against
         // what HomeKit currently reports, and the row height is only correct if it is
         // computed from the same list the grid goes on to draw.
-        let cameras = orderedCameras
+        let cameras = orderedTiles
         return GeometryReader { geo in
             let measured = measuredCell(in: geo.size, cameraCount: cameras.count)
             ScrollView {
                 LazyVGrid(columns: columns, spacing: CameraGridDefault.spacing) {
                     ForEach(cameras) { camera in
                         CameraCell(name: camera.name,
-                                   snapshot: integration.snapshots[camera.id],
-                                   failure: integration.snapshotFailures[camera.id],
-                                   awaitingControl: integration.camerasAwaitingControl
-                                       .contains(camera.id),
+                                   frame: camera.frame,
+                                   failure: camera.failure,
+                                   awaitingControl: camera.awaitingControl,
                                    scaling: scaling,
                                    cropAnchor: cropAnchor(for: camera.id),
                                    fixedHeight: snapsToRows
@@ -219,6 +218,9 @@ struct CameraGridView: View {
                     }
                 }
             }
+            // A wall board has nothing to scroll with and no one to scroll it; the bar only
+            // ever appears as a stray mark across the bottom of the camera row.
+            .scrollIndicators(.hidden)
             // Outside the layout pass, so publishing the measurement cannot re-enter it.
             .task(id: measured) {
                 if let measured { integration.recordGridCell(size: measured) }
@@ -254,11 +256,52 @@ struct CameraGridView: View {
     }
 }
 
+/// What a camera cell has to draw.
+///
+/// Exists because `HMCameraSnapshot` cannot be constructed -- it has no public initializer
+/// and HomeKit does not vend raw image bytes -- so for years this grid could be rendered
+/// only by a real paired camera. That made it the one widget with no test and no way to
+/// photograph it for the App Store without photographing someone's actual house.
+enum CameraFrame: Equatable {
+    /// A live HomeKit snapshot source, handed to `HMCameraView` as before.
+    case homeKit(HMCameraSnapshot)
+    /// A still image: screenshot mode, and anything that needs this grid without HomeKit.
+    case still(UIImage)
+
+    /// Width over height. HomeKit reports its own; a still is measured.
+    var aspectRatio: CGFloat? {
+        switch self {
+        case .homeKit(let snapshot):
+            let r = CGFloat(snapshot.aspectRatio)
+            return r > 0 ? r : nil
+        case .still(let image):
+            guard image.size.height > 0 else { return nil }
+            return image.size.width / image.size.height
+        }
+    }
+}
+
+/// One camera as the grid needs it, independent of where the picture came from.
+struct CameraTile: Identifiable, Equatable {
+    let id: String
+    let name: String
+    let frame: CameraFrame?
+    var failure: String?
+    var awaitingControl: Bool = false
+    /// Nil for a demo camera, which has no HomeKit profile to stream from.
+    var profile: HMCameraProfile?
+
+    static func == (lhs: CameraTile, rhs: CameraTile) -> Bool {
+        lhs.id == rhs.id && lhs.name == rhs.name && lhs.frame == rhs.frame
+            && lhs.failure == rhs.failure && lhs.awaitingControl == rhs.awaitingControl
+    }
+}
+
 /// A single camera tile: latest snapshot (or a placeholder) with the name overlaid.
 private struct CameraCell: View {
     @Environment(\.tileAppearance) private var appearance
     let name: String
-    let snapshot: HMCameraSnapshot?
+    let frame: CameraFrame?
     /// Why this camera's picture is not current, if it isn't.
     var failure: String?
     /// The camera exists but HomeKit has not handed over a snapshot control yet.
@@ -272,8 +315,13 @@ private struct CameraCell: View {
 
     private var snapshotContent: some View {
         Group {
-            if let snapshot {
-                HomeKitCameraSnapshotView(source: snapshot)
+            if let frame {
+                switch frame {
+                case .homeKit(let snapshot):
+                    HomeKitCameraSnapshotView(source: snapshot)
+                case .still(let image):
+                    Image(uiImage: image).resizable()
+                }
             } else {
                 ZStack {
                     Color.black.opacity(0.35)
@@ -362,7 +410,7 @@ private struct CameraCell: View {
 
             // A frame is on screen but is no longer current. It stays — a stale driveway
             // is worth more than an empty box — but it must not read as live.
-            if snapshot != nil, let failure {
+            if frame != nil, let failure {
                 Label(failure, systemImage: "exclamationmark.triangle.fill")
                     .font(appearance.font(9, weight: .semibold))
                     .foregroundStyle(.white)
@@ -378,8 +426,8 @@ private struct CameraCell: View {
     }
 
     private var aspectRatio: CGFloat {
-        // HMCameraSnapshot.aspectRatio is width/height. Fall back to 16:9.
-        if let r = snapshot?.aspectRatio, r > 0 { return CGFloat(r) }
+        // Width over height, from whichever kind of frame this is. Fall back to 16:9.
+        if let r = frame?.aspectRatio, r > 0 { return r }
         return 16.0 / 9.0
     }
 }
@@ -387,12 +435,19 @@ private struct CameraCell: View {
 /// Modal live view reached by tapping a camera cell. Live streaming is opt-in only.
 private struct LiveCameraSheet: View {
     @Environment(\.tileAppearance) private var appearance
-    let camera: CameraModel
+    let camera: CameraTile
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            HomeKitCameraLiveView(profile: camera.profile)
+            Group {
+                if let profile = camera.profile {
+                    HomeKitCameraLiveView(profile: profile)
+                } else {
+                    // A demo camera has no HomeKit profile, so there is nothing to stream.
+                    Color.black
+                }
+            }
                 .aspectRatio(16.0 / 9.0, contentMode: .fit)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black)

@@ -22,4 +22,12 @@ import Foundation
     /// Restores ordinary window behaviour. Used when the board is no longer meant to own
     /// the screen, and by the tests.
     func exitKioskFullScreen()
+
+    /// Hides the close/minimise/zoom buttons, leaving the window otherwise alone.
+    ///
+    /// For screenshot mode, which is windowed rather than full-screen so it can hold the
+    /// wall panel's exact size. The title bar is already hidden, so the three buttons are
+    /// left floating directly over the photograph in the top-left corner -- on a kiosk
+    /// board that reads as a defect rather than as window furniture.
+    func hideWindowButtons()
 }

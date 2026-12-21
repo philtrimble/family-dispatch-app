@@ -33,6 +33,32 @@ enum KioskWindow {
         }
         windowScene.sizeRestrictions?.minimumSize = minimumWindowSize
 
+        // Screenshot mode: pin the window to the wall panel's exact point size and stay
+        // windowed. Full screen would fit the board to whatever display is attached, which
+        // is the one thing a store screenshot must not do -- the listing has to show the
+        // proportions the board is actually used at, not this Mac's aspect ratio.
+        if DemoMode.isActive {
+            windowScene.sizeRestrictions?.minimumSize = DemoMode.boardSize
+            windowScene.sizeRestrictions?.maximumSize = DemoMode.boardSize
+            // Deferred for the same reason the full-screen path below is: at scene
+            // activation the AppKit window behind the scene may not exist yet, and a
+            // geometry request made before it does is honored only in part -- asking for
+            // 1080 x 1920 that way yielded 832 x 1478, the right shape at the wrong size,
+            // which is precisely the failure that produces a screenshot nobody can tell is
+            // wrong. Re-requested a second time because the first can land mid-activation.
+            DispatchQueue.main.async {
+                windowScene.requestGeometryUpdate(
+                    .Mac(systemFrame: CGRect(origin: .zero, size: DemoMode.boardSize)))
+                KioskGlueLoader.load()?.hideWindowButtons()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    windowScene.requestGeometryUpdate(
+                        .Mac(systemFrame: CGRect(origin: .zero, size: DemoMode.boardSize)))
+                    KioskGlueLoader.load()?.hideWindowButtons()
+                }
+            }
+            return
+        }
+
         guard fillScreen else { return }
         // Deferred a turn: the AppKit window behind the scene is not necessarily in place at
         // the moment the scene activates, and there is nothing for the glue to resize until
