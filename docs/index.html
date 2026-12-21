@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Dispatch — Support</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem;
+  }
+  h1 { font-size: 1.9rem; margin-bottom: .25rem; }
+  .tagline { color: #777; margin-top: 0; font-size: 1.05rem; }
+  h2 { font-size: 1.15rem; margin-top: 2.25rem; }
+  h3 { font-size: 1rem; margin-bottom: .2rem; }
+  ul { padding-left: 1.2rem; }
+  li { margin: .4rem 0; }
+  kbd {
+    font: inherit; font-size: .9em; border: 1px solid rgba(127,127,127,.5);
+    border-bottom-width: 2px; border-radius: 4px; padding: .05em .4em;
+  }
+  .faq { margin: 1.5rem 0; }
+  .note { border-left: 3px solid #888; padding: .6rem 0 .6rem 1rem; margin: 1.5rem 0; color: #666; }
+  footer { margin-top: 3rem; font-size: .9rem; color: #777; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+
+<h1>Family Dispatch</h1>
+<p class="tagline">A wall dashboard for the Mac — calendar, weather, photos, cameras and home
+devices on one always-on screen.</p>
+
+<h2>Getting started</h2>
+<ul>
+  <li>Open <strong>Settings</strong> from the app menu (<kbd>⌘</kbd><kbd>,</kbd>), or
+      double-tap anywhere on the board.</li>
+  <li>Each integration has its own page under <strong>Integrations</strong>. Set up only the
+      ones you want; tiles for the rest can be removed from the layout.</li>
+  <li><strong>Edit Layout</strong> (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>E</kbd>) lets you drag,
+      resize and add tiles on a grid.</li>
+  <li>Turn on <strong>Open Family Dispatch when this Mac starts up</strong> so the board returns by
+      itself after a power cut.</li>
+  <li>Press the green full-screen button once. macOS remembers it for next launch.</li>
+</ul>
+
+<h2>Frequently asked</h2>
+
+<div class="faq">
+  <h3>A tile says it needs setting up.</h3>
+  <p>Tiles for Home Assistant, HomeKit and IP cameras need an address, an account or a
+  device before they can show anything. Open Settings and configure that integration, or
+  remove its tile from the layout.</p>
+</div>
+
+<div class="faq">
+  <h3>The weather tile is asking for my location.</h3>
+  <p>You can skip location entirely: in Settings &rsaquo; Weather, search for your city by
+  name instead. No location permission is requested in that mode.</p>
+</div>
+
+<div class="faq">
+  <h3>My camera connects but shows nothing.</h3>
+  <p>Family Dispatch decodes H.264. Many cameras default their main stream to H.265, which will not
+  play. Most expose a second, lower-resolution H.264 sub-stream — point the tile at that
+  instead. It is usually the better choice for a small tile regardless.</p>
+</div>
+
+<div class="faq">
+  <h3>Calendar events disappeared after I re-added an account.</h3>
+  <p>Re-adding an account makes macOS reissue every calendar's internal identifier. Family Dispatch
+  stores each chosen calendar's name and account alongside its identifier and re-points the
+  selection automatically when this happens. If a calendar's name is ambiguous — two
+  calendars with the same name in the same account — it will not guess, and Settings
+  &rsaquo; Calendar will show which ones need re-picking.</p>
+</div>
+
+<div class="faq">
+  <h3>Does Family Dispatch collect anything about me?</h3>
+  <p>No. There are no servers, no accounts and no analytics. See the
+  <a href="privacy.html">privacy policy</a> for exactly what is read and where it goes.</p>
+</div>
+
+<h2>Reporting a problem</h2>
+<p>
+  Bugs and feature requests are tracked publicly at
+  <a href="https://github.com/philtrimble/family-dispatch/issues">github.com/philtrimble/family-dispatch/issues</a>.
+  Including your macOS version, the app version from Settings &rsaquo; About, and which tile
+  misbehaved makes a report far quicker to act on.
+</p>
+
+<h2>Contact</h2>
+<p>
+  The fastest route to the developer is
+  <a href="https://github.com/philtrimble/family-dispatch/issues/new">opening an issue</a>.
+  Issues are read directly and are public, so please leave out anything you would not want
+  on an open page — there is no need to share calendar contents, photos or camera details to
+  report a problem.
+</p>
+
+<footer>
+  <a href="privacy.html">Privacy Policy</a> ·
+  <a href="https://github.com/philtrimble/family-dispatch/issues">Report a problem</a>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,62 @@
+name: Tests
+
+# Until now nothing independent checked this repo: a build was verified only on the
+# machine that produced it, and the first sign of a regression was the panel on the
+# kitchen wall going blank. This runs the suite before a change can reach it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  # A newer push supersedes the run still in flight for the same ref.
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # Logged so that a failure which is really a toolchain change is obvious rather
+      # than mysterious. Development happens on Xcode 27; this image's default is 26.6.
+      # Nothing in the project is availability-gated above macCatalyst 16, so both
+      # compile it -- but when that stops being true, this is where it will show.
+      - name: Record toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      # The .xcodeproj is generated and gitignored -- project.yml is the source of truth
+      # -- so there is nothing for xcodebuild to open until XcodeGen has run.
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      # Signing is switched off rather than configured. The app declares HomeKit and
+      # WeatherKit entitlements and a development team, and a hosted runner has no
+      # provisioning profile that can grant them; on arm64 the linker ad-hoc signs the
+      # result, which is enough to launch the test host. The logic under test is pure and
+      # touches neither framework, so nothing of value goes unexercised.
+      #
+      # DAYBOARD_TEST_RTSP_URL is deliberately left unset, which skips three camera tests.
+      # The real URL carries camera credentials and belongs in the Keychain, never in a
+      # repository or a CI secret.
+      - name: Test
+        run: |
+          xcodebuild test \
+            -scheme DayBoard \
+            -destination 'platform=macOS,arch=arm64,variant=Mac Catalyst' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM=""

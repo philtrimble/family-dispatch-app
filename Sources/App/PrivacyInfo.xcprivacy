@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Privacy manifest. Required for App Store submission since May 2024.
+
+  Every array below is deliberately empty, and each one was checked against the source
+  rather than left empty by default:
+
+  • NSPrivacyTracking / NSPrivacyTrackingDomains — the app contacts exactly three kinds of
+    host: Apple's WeatherKit, and the Home Assistant instance and IP cameras the user types
+    in themselves. There is no analytics SDK, no crash reporter and no first-party server,
+    so there is nothing to declare and no domain to list.
+
+  • NSPrivacyCollectedDataTypes — nothing leaves the device. Calendars, photos, HomeKit and
+    location are all read for display only; location in particular is resolved on-device and
+    handed to WeatherKit, which Apple's own manifest covers. The board's configuration lives
+    in Application Support and the Keychain, both local.
+
+  • NSPrivacyAccessedAPITypes — the required-reason API list was checked one category at a
+    time. No UserDefaults (settings are this app's own JSON file), no @AppStorage, no file
+    timestamp APIs, no disk-space APIs, no system boot time, no active keyboard query. The
+    one `creationDate` in the source is a PhotoKit sort key on PHAsset, which is not a
+    file-timestamp API and needs no declaration.
+
+  Anything added later that touches those APIs — or any third-party SDK at all — has to be
+  declared here, or the upload is rejected.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array/>
+</dict>
+</plist>

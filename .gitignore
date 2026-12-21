@@ -1,0 +1,24 @@
+# Xcode / build
+build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcuserstate
+.swiftpm/
+
+# XcodeGen output (regenerate with `xcodegen generate`). Matched by wildcard because Xcode
+# leaves husk projects under old names behind after a rename, and a stray one in the tree
+# makes xcodebuild refuse to pick a project.
+*.xcodeproj/
+# Info.plist / entitlements are generated from the `info:` and `entitlements:`
+# properties in project.yml — edit those there, not here.
+Sources/App/Info.plist
+Sources/App/DayBoard.entitlements
+
+# macOS
+.DS_Store
+
+# Secrets / local config — never commit
+*.p8
+GoogleService-Info.plist
+Secrets.xcconfig

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Dispatch — Privacy Policy</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem;
+  }
+  h1 { font-size: 1.9rem; margin-bottom: .25rem; }
+  h2 { font-size: 1.15rem; margin-top: 2.25rem; }
+  .updated { color: #777; margin-top: 0; }
+  ul { padding-left: 1.2rem; }
+  li { margin: .4rem 0; }
+  code { font-size: .9em; background: rgba(127,127,127,.15); padding: .1em .35em; border-radius: 3px; }
+  .note { border-left: 3px solid #888; padding: .6rem 0 .6rem 1rem; margin: 1.5rem 0; color: #666; }
+  footer { margin-top: 3rem; font-size: .9rem; color: #777; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+
+<h1>Family Dispatch — Privacy Policy</h1>
+<p class="updated">Last updated 20 December 2026</p>
+
+<p>
+  Family Dispatch is a wall-display dashboard for the Mac. It reads information you already have —
+  your calendar, your photos, your home devices, your local weather — and draws it on a
+  screen. This page describes exactly what it touches and where that information goes.
+</p>
+
+<p><strong>Family Dispatch has no servers, no accounts and no analytics. Nothing you give it is
+sent to its developer.</strong></p>
+
+<h2>What stays on your Mac</h2>
+<p>
+  All of the following are read on your Mac, used to draw the board, and never transmitted
+  anywhere by Family Dispatch:
+</p>
+<ul>
+  <li><strong>Calendars.</strong> Event titles, times and calendar names, for the agenda and
+      month tiles. Family Dispatch only reads; it never creates, edits or deletes an event.</li>
+  <li><strong>Photos.</strong> Images and videos from the album you pick, for the slideshow.
+      Family Dispatch only reads your library.</li>
+  <li><strong>HomeKit.</strong> Accessory names, states and camera snapshots, for the camera
+      grid and status tiles.</li>
+  <li><strong>Your board configuration.</strong> Your layout, tile settings and preferences
+      are stored in a plain JSON file inside the app's own container on your Mac.</li>
+</ul>
+
+<h2>What leaves your Mac, and where it goes</h2>
+<p>
+  Family Dispatch makes network connections only to places you choose, or to Apple. There is no
+  other destination.
+</p>
+<ul>
+  <li><strong>Apple WeatherKit.</strong> To show local weather, Family Dispatch sends a location —
+      either your device location or the city you typed in — to Apple's weather service.
+      This is covered by
+      <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a>. If you
+      never add a weather tile, no location is ever requested or sent.</li>
+  <li><strong>Your Home Assistant server.</strong> If you configure one, Family Dispatch connects
+      directly to the address you enter, which is normally a machine on your own network.
+      Nothing passes through any intermediary.</li>
+  <li><strong>Your IP cameras.</strong> If you add a camera, Family Dispatch connects directly to
+      the address you enter over RTSP, again normally on your own network.</li>
+</ul>
+
+<h2>Credentials</h2>
+<p>
+  Your Home Assistant token and any camera passwords are stored in the macOS Keychain, not
+  in the configuration file. This is deliberate: the configuration file is designed to be
+  readable and copyable between Macs, so it is kept free of secrets. If you paste a camera
+  address with a password embedded in it, Family Dispatch moves that password into the Keychain and
+  rewrites the stored address without it.
+</p>
+
+<h2>What Family Dispatch does not do</h2>
+<ul>
+  <li>No analytics, telemetry, crash reporting or usage statistics.</li>
+  <li>No advertising and no tracking of any kind, across apps or otherwise.</li>
+  <li>No third-party SDKs. Family Dispatch uses only Apple's own frameworks.</li>
+  <li>No account, no sign-in, no cloud sync.</li>
+  <li>No sale or sharing of personal information, because none is collected.</li>
+</ul>
+
+<h2>Permissions you will be asked for</h2>
+<p>
+  macOS asks before Family Dispatch can use any of these, and you can change your mind at any time
+  in <strong>System Settings &rsaquo; Privacy &amp; Security</strong>. Declining one disables
+  the tiles that need it; the rest of the board keeps working.
+</p>
+<ul>
+  <li><strong>Calendars</strong> — for the agenda and month tiles.</li>
+  <li><strong>Photos</strong> — for the slideshow.</li>
+  <li><strong>HomeKit</strong> — for camera and accessory tiles.</li>
+  <li><strong>Location</strong> — for weather at your current position. You can instead
+      search for a city by name, in which case no location access is requested.</li>
+  <li><strong>Local network</strong> — to reach Home Assistant and cameras on your network.</li>
+</ul>
+
+<h2>Children</h2>
+<p>
+  Family Dispatch is not directed at children and collects no personal information from anyone.
+</p>
+
+<h2>Changes</h2>
+<p>
+  If this policy changes, the revised version will be posted here with a new date above. This
+  page's full revision history is public at
+  <a href="https://github.com/philtrimble/family-dispatch">github.com/philtrimble/family-dispatch</a>, so any change to it can be
+  inspected line by line.
+</p>
+
+<h2>Contact</h2>
+<p>
+  Questions about this policy, or about what the app does with your data, go to
+  <a href="https://github.com/philtrimble/family-dispatch/issues/new">github.com/philtrimble/family-dispatch/issues</a>.
+  Issues are public, so please do not include personal details in one.
+</p>
+
+<footer>
+  This policy and the site around it are maintained at
+  <a href="https://github.com/philtrimble/family-dispatch">github.com/philtrimble/family-dispatch</a>.
+</footer>
+
+</body>
+</html>
