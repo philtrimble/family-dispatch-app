@@ -45,10 +45,20 @@ xcodegen generate >/dev/null
 # -project is explicit: a stray .xcodeproj in the working tree (Xcode leaves husks behind
 # after a rename) makes xcodebuild refuse to guess, and the packaging run dies at that point
 # rather than where anyone would look for it.
-# Build number is the commit count, so the About box can answer "is this the build I just
+# Build number is a UTC timestamp, so the About box can answer "is this the build I just
 # made?". Left at a hard-coded 1 every build looked identical once installed, and the only
 # way to tell an old copy from a new one was to go hunting for a behavior difference.
-BUILD_NUM="$(git rev-list --count HEAD)"
+#
+# It used to be $(git rev-list --count HEAD). That broke: squash-merging a long branch
+# collapsed 88 commits into one, main went from 88 commits to 6, and the next deploy
+# installed "build 6" OVER build 88. A build number must never go backwards -- App Store
+# Connect rejects an upload whose number is not higher than the last one for that version --
+# and anything derived from mutable history can be rewritten under it. A clock cannot.
+#
+# yymmddHHMM, not YYYYmmddHHMM: a CFBundleVersion component must fit in a uint32
+# (4294967295), and the four-digit-year form (202612211716) does not. The two-digit form
+# stays legal until 2042 and carries no leading zero until 2100.
+BUILD_NUM="$(date -u +%y%m%d%H%M)"
 if [ -n "$(git status --porcelain)" ]; then
   echo "Note: working tree is dirty -- this build contains uncommitted changes." >&2
 fi
@@ -88,7 +98,7 @@ else
 fi
 rm -rf "$RT"
 
-echo "Version:         $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist") ($BUILD_NUM)  -- shown in DayBoard > About DayBoard"
+echo "Version:         $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist") ($BUILD_NUM)  -- shown in About; built $(date -u -j -f %y%m%d%H%M "$BUILD_NUM" "+%Y-%m-%d %H:%M UTC" 2>/dev/null || echo "$BUILD_NUM")"
 echo "Architectures:   $(lipo -info "$APP/Contents/MacOS/DayBoard" | sed 's/.*: //')"
 codesign --verify --strict "$APP" && echo "Signature:       valid"
 

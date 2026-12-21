@@ -313,8 +313,36 @@ credentials.
 `CURRENT_PROJECT_VERSION` is a literal `"1"` in `project.yml`. An archive made from the
 Xcode UI therefore uploads as **build 1 every time**, and App Store Connect rejects the
 second upload for reusing a build number. `archive-app.sh` passes
-`CURRENT_PROJECT_VERSION=$(git rev-list --count HEAD)` on the command line, exactly as
-`package-app.sh` does, so the build number always follows the history and never collides.
+`CURRENT_PROJECT_VERSION=$(date -u +%y%m%d%H%M)` on the command line, exactly as
+`package-app.sh` does, so the build number always increases and never collides.
+
+#### Why a clock and not the commit count
+
+It *was* `$(git rev-list --count HEAD)`, and this file claimed that "always follows the
+history and never collides". It followed the history, and then the history was rewritten
+underneath it.
+
+Squash-merging PR #1 collapsed 88 branch commits into one. `main` went from 88 commits to
+6, and the next deploy installed **build 6 over build 88** on the kitchen Mac. Nothing had
+been uploaded to App Store Connect yet, so no submission was lost — but had one been, the
+account would have been stuck: App Store Connect rejects any upload whose build number is
+not higher than the last one for that version, and there is no way to lower the ceiling.
+
+The lesson generalises past this project: **a build number must never be derived from
+anything that can be rewritten.** Commit counts, tag counts and branch depth are all
+mutable; a squash, a rebase or a filter-branch moves them, usually backwards. A UTC clock
+cannot be rewritten.
+
+Format is `yymmddHHMM` — `2612211716` is 2026-12-21 17:16 UTC, and `package-app.sh` prints
+the decoded date beside it. Two caveats, both deliberate:
+
+- **Not `YYYYmmddHHMM`.** A `CFBundleVersion` component must fit in a uint32 (4294967295),
+  and `202612211716` does not. The two-digit-year form stays legal until **2042**, which is
+  when `42...` crosses that ceiling. Change it before then.
+- **It no longer identifies a commit.** The old number answered "which commit is this?"; this
+  one answers "when was this built?". For a dirty tree that is strictly more honest — the
+  commit count described the last commit, not the uncommitted code actually in the build —
+  but to tie a build to a revision, read the git SHA, not the build number.
 
 ### What the store requires, and where each piece lives
 
@@ -822,6 +850,21 @@ The PNGs in the asset catalog are outputs; edit the script, not them.
 ```bash
 xcodebuild test -scheme DayBoard -destination 'platform=macOS,variant=Mac Catalyst'
 ```
+
+## Memory
+
+`Diagnostics/memory/` holds a 50-hour footprint trace of the board running unattended, the
+sampler that produced it, and the analysis that reads it.
+
+**The board drifts upward by about 0.2 MB/h — roughly 4.8 MB/day.** Shallow, not a runaway,
+and harmless on a Mac that is restarted occasionally, but real: across 31h, 46h and 50h of
+the same run the slope held steady while R² rose from 0.26 to 0.44, which is what a trend
+does as samples accumulate and the opposite of what noise does.
+
+Read `Diagnostics/memory/README.md` before measuring this again. It records four ways the
+answer was got wrong first — trending `ps rss` instead of physical footprint, fitting two
+endpoints instead of every sample, reading `vmmap`'s peak column as a trend when it is a
+high-water mark, and calling a 31-hour window a plateau when hours 31-50 then climbed.
 
 ## Adding a new integration (the platform bit)
 

@@ -25,10 +25,15 @@ cd "$(dirname "$0")/.."
 command -v xcodegen >/dev/null || { echo "xcodegen not found -- brew install xcodegen" >&2; exit 1; }
 xcodegen generate >/dev/null
 
-BUILD_NUM="$(git rev-list --count HEAD)"
+# A UTC timestamp, matching package-app.sh. See the long comment there for why this is not
+# the commit count any more: a squash merge rewrote history and drove the number backwards,
+# from 88 to 6, and App Store Connect rejects an upload whose build number is not higher
+# than the previous one.
+BUILD_NUM="$(date -u +%y%m%d%H%M)"
 if [ -n "$(git status --porcelain)" ]; then
-  echo "WARNING: working tree is dirty. This archive contains uncommitted changes, and its" >&2
-  echo "         build number ($BUILD_NUM) describes the last commit, not what is in it." >&2
+  echo "WARNING: working tree is dirty. This archive contains uncommitted changes, so its" >&2
+  echo "         build number ($BUILD_NUM) records when it was built and says nothing about" >&2
+  echo "         which commit it corresponds to." >&2
   echo >&2
 fi
 
